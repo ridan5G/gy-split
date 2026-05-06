@@ -1,0 +1,19 @@
+# Build context is this directory (container/). Keep it lean.
+
+.git
+.gitignore
+.github
+
+# Editor / OS noise
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local build artifacts
+bin/
+dist/
+*.test
+*.out
+coverage.*
