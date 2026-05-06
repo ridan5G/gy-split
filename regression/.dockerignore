@@ -1,0 +1,28 @@
+# The regression image's build context is the repo root, but only the
+# container/ and regression/ trees are needed. Everything else is noise.
+.git
+.gitignore
+.github
+.claude
+docs
+deploy
+*.md
+*.png
+
+# Exclude the latency baseline (written by nightly profile A; not needed
+# in the test image and would invalidate the cache on every run).
+regression/testdata/baselines/
+
+# Editor / OS noise
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local build artifacts
+bin/
+dist/
+*.test
+*.out
+coverage.*

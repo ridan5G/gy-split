@@ -1,0 +1,1 @@
+{"ccr-update":{"id":"evt-0001","imsi":"001010000000001","msisdn":"15555550100","charging-id":1234567890,"used":{"in":102400,"out":204800},"requested":{"in":1048576,"out":1048576},"session-id":"sess-aaaaaaaa-0001","apn":"internet","ebi":5,"imei":"490154203237518","rat-type":6}}
