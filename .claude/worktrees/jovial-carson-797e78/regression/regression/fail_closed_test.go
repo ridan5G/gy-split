@@ -91,11 +91,19 @@ func TestFailClosed_UnknownOutputAdapter(t *testing.T) {
 }
 
 // Loop guard scenario from docs/02-regression-tests.md §7: UPSTREAM_TARGET_URL
-// pointing at the proxy's own listener should fail closed. The proxy as
-// of this commit does not implement that guard, so we skip with a
-// pointer to the missing piece.
+// pointing at the proxy's own listener must fail closed. Implemented by
+// ensureNoLoop in container/cmd/tee/main.go.
 func TestFailClosed_LoopGuardSelfTarget(t *testing.T) {
-	t.Skip("requires proxy change: add a startup guard rejecting UPSTREAM_TARGET_URL == own listener; see docs/02-regression-tests.md §7")
+	// Pick a fixed port so listen and target match. Port number is
+	// arbitrary — we never get far enough to actually bind it.
+	const loopPort = "18080"
+	err, out := runProxy(t, map[string]string{
+		"LISTEN_ADDR":         "127.0.0.1:" + loopPort,
+		"UPSTREAM_TARGET_URL": "http://127.0.0.1:" + loopPort + "/",
+		"OUTPUT_ADAPTER":      "http_webhook",
+		"WEBHOOK_URL":         "https://example.com/webhook",
+	})
+	assertNonZeroExit(t, err, out)
 }
 
 // Vault OCID misconfiguration — proxy currently consumes secrets via env

@@ -16,7 +16,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -127,6 +129,9 @@ func loadConfig() (config, error) {
 	if c.upstreamTargetURL == "" {
 		return c, errors.New("UPSTREAM_TARGET_URL is required")
 	}
+	if err := ensureNoLoop(c.listenAddr, c.upstreamTargetURL); err != nil {
+		return c, err
+	}
 
 	var err error
 	if c.forwardTimeout, err = msEnv("FORWARD_TIMEOUT_MS", 5000); err != nil {
@@ -162,6 +167,57 @@ func buildAdapter(cfg config) (output.Adapter, error) {
 	default:
 		return nil, fmt.Errorf("unknown OUTPUT_ADAPTER %q", cfg.outputAdapter)
 	}
+}
+
+// ensureNoLoop rejects an UPSTREAM_TARGET_URL that points back at this
+// proxy's own listener. A loop would forward every CCR back into the
+// proxy, exhaust connections, and silently break billing — fail-closed
+// startup is the only safe behavior (docs/02-regression-tests.md §7).
+//
+// The check is intentionally narrow: same port, AND the target host is
+// either empty/loopback/unspecified (meaning "this machine"). A
+// listen-on-all-interfaces deploy (LISTEN_ADDR=":8080") still catches the
+// common misconfig where someone copy-pastes the proxy URL into
+// UPSTREAM_TARGET_URL.
+func ensureNoLoop(listenAddr, targetURL string) error {
+	u, err := url.Parse(targetURL)
+	if err != nil || u.Host == "" {
+		return nil
+	}
+	targetHost, targetPort, err := net.SplitHostPort(u.Host)
+	if err != nil {
+		targetHost = u.Hostname()
+		switch u.Scheme {
+		case "http":
+			targetPort = "80"
+		case "https":
+			targetPort = "443"
+		default:
+			return nil
+		}
+	}
+	_, listenPort, err := net.SplitHostPort(listenAddr)
+	if err != nil || listenPort == "" {
+		return nil
+	}
+	if targetPort != listenPort {
+		return nil
+	}
+	if !isLocalHost(targetHost) {
+		return nil
+	}
+	return fmt.Errorf("UPSTREAM_TARGET_URL %q targets the proxy's own listener (port %s) — refusing to start", targetURL, listenPort)
+}
+
+func isLocalHost(host string) bool {
+	if host == "" || host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	return ip.IsLoopback() || ip.IsUnspecified()
 }
 
 func envOr(key, def string) string {
