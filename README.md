@@ -26,7 +26,7 @@ The new component is a small HTTP proxy that sits **between** the upstream sende
 2. **Mirror path (asynchronous, fire-and-forget):** push a copy of the buffered request body onto an in-memory bounded channel. A worker pool drains the channel and POSTs the body to the customer webhook. Failures, timeouts, and channel-full conditions are silently dropped and counted.
 
 The mirror path is fully decoupled from the forward path: it never blocks the forward, and its failure cannot affect the CCA returning to the upstream.
-
+![Screenshot](Gysplitv1.png)
 ```
                     answer (CCA) returned verbatim
         ┌────────────────────────────────────────────────────────────┐
