@@ -27,32 +27,6 @@ The new component is a small HTTP proxy that sits **between** the upstream sende
 
 The mirror path is fully decoupled from the forward path: it never blocks the forward, and its failure cannot affect the CCA returning to the upstream.
 ![Screenshot](Gysplitv1.png)
-```
-                    answer (CCA) returned verbatim
-        ┌────────────────────────────────────────────────────────────┐
-        │                                                            │
-        ▼                                                            │
-  [ Upstream PCEF / sender ] ──HTTP POST CCR──▶ [ OCI NLB (internal) ]
-                                                       │
-                                  ┌────────────────────┴────────────────────┐
-                                  ▼                                         ▼
-                         [ Gy-tee proxy A ]                       [ Gy-tee proxy B ]
-                          (Container Instance,                     (Container Instance,
-                           Fault Domain 1)                          Fault Domain 2)
-                                  │   │                                 │   │
-                forward (sync) ──┘   │                  forward (sync) ─┘   │
-                                     │                                      │
-                            ┌────────┴──────────────────────────────────────┘
-                            ▼
-                   [ Existing CMP Rater — UNCHANGED ]
-                       (its existing LB / IP / DNS)
-
-                                  │   │                                 │   │
-                                  │   └─── fire-and-forget HTTP POST ───┴───┐
-                                  └─── fire-and-forget HTTP POST ───────────┤
-                                                                            ▼
-                                                                  [ Customer webhook URL ]
-```
 
 The only change outside the new proxy itself is **DNS / endpoint config on the upstream sender** so it points at the proxy NLB instead of directly at the Existing CMP Rater. No code change anywhere else.
 
